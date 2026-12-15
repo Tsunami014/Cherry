@@ -7,7 +7,8 @@ ENV_F = {}
 if os.path.exists(".env"):
     with open(".env") as f:
         ENV_F = {pt[0]: pt[2] for ln in f if (conts := ln.partition('#')[0].strip()) and (pt := conts.partition('='))}
-env = lambda nam: os.environ.get(nam, ENV_F[nam])
+env = lambda nam: os.environ[nam] if nam in os.environ else ENV_F[nam]
+env_fallb = lambda nam, deflt: os.environ[nam] if nam in os.environ else ENV_F.get(nam, deflt)
 
 
 app = App(
@@ -133,8 +134,8 @@ def join_command(ack, body, client, command):
 
 
 if __name__ == "__main__":
-    if not DEBUG:
-        app.start(port=int(os.environ.get("PORT", 3000)))
-    else:
+    if env_fallb("SOCKET_MODE", 1):
         from slack_bolt.adapter.socket_mode import SocketModeHandler
         SocketModeHandler(app, env("SLACK_APP_TOKEN")).start()
+    else:
+        app.start(port=int(env_fallb("PORT", 3000)))
